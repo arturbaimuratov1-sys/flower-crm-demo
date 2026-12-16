@@ -1,0 +1,13 @@
+<svg width="230" height="245" viewBox="0 0 230 245" xmlns="http://www.w3.org/2000/svg">
+<g stroke="#dc7397" stroke-width="1.2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<g id="tulip">
+<path fill="#fce2e8" d="M0 0C-27 0-33-35-27-64C-21-54-12-56-5-47C8-56 13-54 20-65Q34-4 0 0Z"/>
+<path d="M-25-58Q-22-73-10-57Q-6-73 5-57Q17-69 18-59M-5-47C6-33 11-12 0 0M-28-60C-12-41 0-34 0-6M-26-49Q-23-17-9-7M-3-45Q3-56 9-58M-18-41Q-3-19-4-2M21-62C11-39 9-41 3-36M22-48Q22-11 2-2M13-38Q14-17 5-8"/>
+</g>
+<path d="M130 264Q78 176 50 123M137 259Q94 136 123 78M124 261Q106 213 178 136" stroke-width="3"/>
+<use href="#tulip" transform="translate(50 124) rotate(-32) scale(.92)"/>
+<use href="#tulip" transform="translate(122 80) rotate(14)"/>
+<use href="#tulip" transform="translate(177 138) rotate(40) scale(.83)"/>
+<path fill="#fde9ee" d="M117 251C65 163 26 199-13 143C46 180 85 149 117 251ZM134 258C129 205 159 184 240 168C192 187 206 228 134 258ZM115 225Q56 141 77 63C75 99 117 114 115 225ZM125 230C111 163 162 129 162 77Q168 130 125 230Z"/>
+<path d="M-8 150C36 185 86 168 112 238M79 105Q104 167 112 215M137 246Q157 201 222 176M148 241Q167 225 185 200"/>
+</g></svg>

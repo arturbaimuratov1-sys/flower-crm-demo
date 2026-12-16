@@ -1,0 +1,6 @@
+.env*
+node_modules/
+.railway/
+!.env.example
+dist/
+*.log
