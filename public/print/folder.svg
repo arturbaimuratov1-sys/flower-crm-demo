@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120" fill="none">
+ <defs>
+  <linearGradient id="back" x2=".1" y2="1"><stop stop-color="#ffc755"/><stop offset="1" stop-color="#e36303"/></linearGradient>
+  <linearGradient id="front" x1=".13" y1="0" x2=".55" y2="1"><stop stop-color="#ffe296"/><stop offset=".35" stop-color="#ffc34a"/><stop offset="1" stop-color="#ff9318"/></linearGradient>
+  <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".75" stop-color="#f7e4c2"/></linearGradient>
+  <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
+ </defs>
+ <ellipse cx="70" cy="103" rx="40" ry="4" fill="#b65c02" fill-opacity=".23" filter="url(#blur)"/>
+ <g transform="rotate(-10 70 62) skewX(-3)">
+  <path d="M23 37Q23 26 34 26H54C63 26 63 36 72 36H109Q121 36 121 47V88Q121 100 110 100H34Q23 100 23 88Z" fill="url(#back)" stroke="#f49720"/>
+  <rect x="32" y="32" width="77" height="53" rx="6" fill="#c57819" opacity=".4" transform="rotate(-5 32 32)"/>
+  <rect x="32" y="29" width="77" height="53" rx="6" fill="url(#paper)" transform="rotate(-5 32 29)"/>
+  <rect x="36" y="32" width="78" height="51" rx="5" fill="url(#paper)" stroke="#f0dcc2" transform="rotate(5 36 32)"/>
+  <path d="M23 53Q23 45 33 45H57C65 45 66 53 74 53H116Q128 53 126 65L121 92Q120 101 110 101H35Q24 101 24 90Z" fill="#e48612"/>
+  <path d="M22 52Q22 43 32 43H57C65 43 66 51 74 51H116Q128 51 126 63L121 90Q120 99 110 99H35Q24 99 24 88Z" fill="url(#front)" stroke="#ffb42e"/>
+  <path d="M23 55Q23 44 33 44H57C65 44 66 52 74 52H116Q126 52 125 62" stroke="#fff6c4" stroke-width="1.7"/>
+  <rect x="36" y="81" width="20" height="5" rx="2.5" fill="#ffefb6"/>
+ </g>
+</svg>

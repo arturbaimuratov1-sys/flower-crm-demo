@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120" fill="none">
+ <defs>
+  <linearGradient id="body" x2=".1" y2="1"><stop stop-color="#dbd7ff"/><stop offset=".12" stop-color="#b2a6ff"/><stop offset=".76" stop-color="#8a74ef"/><stop offset="1" stop-color="#6d56d0"/></linearGradient>
+  <linearGradient id="top" x2="0" y2="1"><stop stop-color="#ebebff"/><stop offset="1" stop-color="#b7afff"/></linearGradient>
+  <linearGradient id="side" x2="0" y2="1"><stop stop-color="#aca3ff"/><stop offset=".7" stop-color="#5946b4"/><stop offset="1" stop-color="#9481fc"/></linearGradient>
+  <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#aea6d9"/><stop offset=".29" stop-color="#efedff"/><stop offset="1" stop-color="white"/></linearGradient>
+  <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
+ </defs>
+ <ellipse cx="72" cy="99" rx="42" ry="5" fill="#4d2fb0" opacity=".22" filter="url(#blur)"/>
+ <g transform="rotate(-9 70 60)">
+  <path d="M17 52L32 35Q35 31 41 31H111Q122 31 122 42V68Q122 73 118 77L103 91Z" fill="url(#side)"/>
+  <path d="M17 52L32 35Q35 31 41 31H111Q117 31 120 35L105 54Z" fill="url(#top)"/>
+  <rect x="15" y="46" width="94" height="46" rx="11" fill="url(#body)" stroke="#b8aafa"/>
+  <path d="M16 59Q16 47 27 47H97Q108 47 108 59" stroke="#ebe7ff" stroke-width="1.6"/>
+  <path d="M39 40H102" stroke="#6550b3" stroke-width="5" stroke-linecap="round"/>
+  <path d="M42 40V17Q42 12 47 12H94Q99 12 99 17V40Z" fill="white" stroke="#ddd8fa"/>
+  <path d="M52 22H88M52 29H77" stroke="#d8d3f9" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="29" cy="60" r="3.3" fill="#6250c1"/><circle cx="29" cy="59.5" r="2.5" fill="#99ffdc"/>
+  <rect x="77" y="57" width="19" height="5" rx="2.5" fill="#7058c1"/>
+  <rect x="25" y="69" width="74" height="18" rx="6" fill="#56469b" stroke="#af9bff" stroke-width="2"/>
+  <path d="M33 76H91Q91 92 82 102Q80 105 76 105H26Q22 105 24 101Q33 90 33 76" fill="url(#paper)" stroke="#dad2ff"/>
+  <path d="M42 88H78M40 94H65" stroke="#a797f9" stroke-width="3" stroke-linecap="round"/>
+ </g>
+</svg>

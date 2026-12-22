@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 740 840">
+  <defs>
+    <filter id="shadow" x="-40%" y="-40%" width="190%" height="200%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="6" dy="22" stdDeviation="21" flood-color="#372254" flood-opacity=".22"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#28193b" flood-opacity=".15"/>
+    </filter>
+    <linearGradient id="cover" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#fffdf5"/><stop offset="1" stop-color="#f9f4e7"/>
+    </linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="190" x2="0" y2="520">
+      <stop stop-color="#ffb229"/><stop offset=".32" stop-color="#ff6b0d"/>
+      <stop offset=".6" stop-color="#fe424a"/><stop offset=".82" stop-color="#cb2994"/><stop offset="1" stop-color="#483ae1"/>
+    </linearGradient>
+    <clipPath id="trim"><rect width="425" height="574"/></clipPath>
+    <path id="beam" d="M0 -43V43" stroke-width="10" stroke="currentColor"/>
+    <g id="star">
+      <use xlink:href="#beam"/><use xlink:href="#beam" transform="rotate(30)"/>
+      <use xlink:href="#beam" transform="rotate(60)"/><use xlink:href="#beam" transform="rotate(90)"/>
+      <use xlink:href="#beam" transform="rotate(120)"/><use xlink:href="#beam" transform="rotate(150)"/>
+    </g>
+    <g id="registration" stroke="currentColor" fill="none" stroke-width="1.3">
+      <circle r="8"/><path d="M-14 0H14M0 -14V14"/>
+    </g>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#270752"/>
+    </pattern>
+  </defs>
+  <g transform="translate(210 145) rotate(14 212 286)" filter="url(#shadow)">
+    <rect width="425" height="574" fill="#25252a"/>
+    <g clip-path="url(#trim)" color="#f4f1e6">
+      <use xlink:href="#registration" x="390" y="34"/>
+      <use xlink:href="#star" transform="translate(420 382) scale(4)" color="#ffd143"/>
+    </g>
+  </g>
+  <g transform="translate(159 131) rotate(5 212 286)" filter="url(#shadow)">
+    <rect width="425" height="574" fill="#ff8e16"/>
+    <g clip-path="url(#trim)">
+      <circle cx="420" cy="256" r="138" fill="#ffbf20"/><circle cx="420" cy="256" r="138" fill="url(#dots)"/>
+      <use xlink:href="#registration" x="390" y="34"/>
+    </g>
+  </g>
+  <g transform="translate(114 121) rotate(-9 212 286)" filter="url(#shadow)">
+    <rect width="425" height="574" fill="url(#cover)"/>
+    <g clip-path="url(#trim)">
+      <g fill="#202025" font-family="Arial, sans-serif" font-weight="bold" font-size="86" letter-spacing="-6">
+        <text x="23" y="91">Mango</text><text x="23" y="162">Print</text>
+      </g>
+      <use xlink:href="#star" transform="translate(360 68) scale(.88)" color="#202025"/>
+      <g fill="none" stroke="url(#ink)" stroke-width="24">
+        <path d="M-15 504V350A118 118 0 0 1 221 350V388A118 118 0 0 0 457 388V205"/>
+        <path d="M17 504V350A86 86 0 0 1 189 350V388A150 150 0 0 0 489 388V205"/>
+        <path d="M49 504V350A54 54 0 0 1 157 350V388A182 182 0 0 0 521 388V205"/>
+        <path d="M81 504V350A22 22 0 0 1 125 350V388A214 214 0 0 0 553 388V205"/>
+        <path d="M-47 504V350A150 150 0 0 1 253 350V388A86 86 0 0 0 425 388V205"/>
+        <path d="M285 205V388A54 54 0 0 0 393 388V205M317 205V388A22 22 0 0 0 361 388V205"/>
+      </g>
+      <g transform="translate(34 540)">
+        <use xlink:href="#registration"/>
+        <circle cx="39" r="7" fill="#14b7ec"/><circle cx="57" r="7" fill="#ec2579"/>
+        <circle cx="75" r="7" fill="#ffcf21"/><circle cx="93" r="7" fill="#202025"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120" fill="none">
+ <defs>
+  <linearGradient id="front" x1=".15" y1="0" x2=".45" y2="1"><stop stop-color="#9ce9c8"/><stop offset=".4" stop-color="#58ce9f"/><stop offset="1" stop-color="#22ab80"/></linearGradient>
+  <linearGradient id="back" x2=".1" y2="1"><stop stop-color="#4cd1a9"/><stop offset="1" stop-color="#007058"/></linearGradient>
+  <linearGradient id="card" x2="0" y2="1"><stop stop-color="#ffe799"/><stop offset="1" stop-color="#f79522"/></linearGradient>
+  <linearGradient id="tab" x2=".2" y2="1"><stop stop-color="#a4f6ce"/><stop offset="1" stop-color="#66d6a9"/></linearGradient>
+  <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
+ </defs>
+ <ellipse cx="74" cy="102" rx="40" ry="4" fill="#017554" opacity=".22" filter="url(#blur)"/>
+ <g transform="rotate(10 70 60)">
+  <path d="M22 45Q22 36 33 33L94 16Q107 13 108 24L115 67L24 72Z" fill="url(#back)"/>
+  <rect x="34" y="31" width="68" height="46" rx="6" fill="url(#card)" transform="rotate(-18 34 31)"/>
+  <path d="M37 42L101 21" stroke="#aa6321" stroke-width="7"/>
+  <rect x="38" y="38" width="72" height="40" rx="5" fill="#f7fffa" stroke="#cff1df" transform="rotate(-10 38 38)"/>
+  <rect x="22" y="38" width="95" height="61" rx="12" fill="#0d956e"/>
+  <rect x="22" y="36" width="94" height="60" rx="12" fill="url(#front)" stroke="#51c69b"/>
+  <path d="M23 50Q23 37 35 37H103Q115 37 115 50" stroke="#b2f7d2" stroke-width="2"/>
+  <path d="M29 51V79Q29 89 39 89H99" stroke="#b6f5d5" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <rect x="85" y="55" width="37" height="26" rx="10" fill="#087e64" opacity=".55"/>
+  <rect x="85" y="53" width="37" height="25" rx="10" fill="url(#tab)" stroke="#a5f7d1"/>
+  <circle cx="98" cy="66" r="6" fill="#2d9e78"/><circle cx="98" cy="65" r="5" fill="url(#card)" stroke="#fff2bb"/>
+ </g>
+</svg>
