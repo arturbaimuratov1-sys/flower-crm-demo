@@ -1,205 +1,278 @@
-import { loadImage } from './server/images.mjs'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { z } from 'zod'
 import { one, rows } from './server/database.mjs'
-import { createOrder, enqueue, phone } from './server/store.mjs'
-import { money, statuses } from './shared.js'
+import { phone } from './server/store.mjs'
+import { saveInTransaction } from './server/print.mjs'
+import { services, stages } from './print.js'
+import { dayOf, shift } from './shared.js'
+import * as shop from './server/shop-bot.mjs'
 
-const menu = { keyboard: [['🌷 Каталог', 'Мои заказы'], ['Контакты']], resize_keyboard: true }
-const buttons = (...labels) => ({
-  keyboard: [...labels.map((label) => [label]), ['Отмена']],
+const commands = [
+  { command: 'new', description: 'Оформить заявку на печать' },
+  { command: 'orders', description: 'Мои заказы и их статус' },
+  { command: 'contacts', description: 'Контакты Mango Print' },
+  { command: 'cancel', description: 'Отменить заполнение заявки' },
+  { command: 'help', description: 'Как оформить заказ' },
+]
+const menu = { keyboard: [['Новая заявка', 'Мои заказы'], ['Контакты']], resize_keyboard: true }
+const choices = (...buttons) => ({
+  keyboard: [...buttons.map((label) => (Array.isArray(label) ? label : [label])), ['Отмена']],
   resize_keyboard: true,
 })
-const cancel = 'Отмена'
+const servicesMenu = choices(services.slice(0, 2), services.slice(2, 4), services.slice(4))
+const share = choices({ text: 'Поделиться телефоном', request_contact: true })
+const days = choices(['Сегодня', 'Завтра'])
+const confirm = choices('Отправить заявку', 'Начать заново')
+const unknown = 'Уточнить с менеджером'
+const duePrompt =
+  'К какому дню нужен заказ? Укажите желаемую дату в формате ДД.ММ.ГГГГ или выберите день ниже. Срок подтвердит менеджер.'
+const welcome =
+  'Mango Print · Актобе\n\nЗдесь можно оставить заявку на печать или проверить статус заказа. Выберите «Новая заявка», чтобы рассказать, что вам нужно. Менеджер согласует цену и срок.'
+const contacts =
+  'Mango Print\nАктобе, ул. Атамура, 7\nWhatsApp +7 707 329 55 87\nhttps://wa.me/77073295587'
+const dateLabel = (iso) => iso.split('-').reverse().join('.')
+function requestedDate(value, today) {
+  if (value.toLowerCase() === 'сегодня') return today
+  if (value.toLowerCase() === 'завтра') return shift(today, 1)
+  const iso = value.replace(/^(\d{2})\.(\d{2})\.(\d{4})$/, '$3-$2-$1')
+  return z.iso.date().safeParse(iso).success && iso >= today ? iso : null
+}
+function enqueue(tx, botId, chat, message, keyboard) {
+  return tx.query('INSERT INTO print_outbox(bot_id,chat_id,message,keyboard) VALUES($1,$2,$3,$4)', [
+    botId,
+    chat,
+    message,
+    keyboard ? JSON.stringify(keyboard) : null,
+  ])
+}
 
-async function respond(tx, msg, admin) {
+async function respond(tx, msg, { botId, admin, timezone }) {
   const chat = msg.chat.id
-  const text = msg.text?.trim() || ''
-  const shop = await one(tx, 'SELECT * FROM shop')
+  const text = msg.text?.replaceAll('\0', '').trim() || ''
+  const today = dayOf(Date.now(), timezone)
   const previous = await one(
     tx,
-    "SELECT state FROM conversations WHERE chat_id=$1 AND updated_at>now()-interval '1 hour'",
-    [chat],
+    "SELECT state FROM print_conversations WHERE bot_id=$1 AND chat_id=$2 AND updated_at>now()-interval '1 hour'",
+    [botId, chat],
   )
   const state = previous?.state || {}
-  async function send(message, keyboard = menu, next, photo) {
+  async function send(message, keyboard = menu, next) {
     if (next)
       await tx.query(
-        `INSERT INTO conversations(chat_id,state) VALUES($1,$2)
-      ON CONFLICT(chat_id) DO UPDATE SET state=excluded.state,updated_at=now()`,
-        [chat, JSON.stringify(next)],
+        'INSERT INTO print_conversations(bot_id,chat_id,state) VALUES($1,$2,$3) ON CONFLICT(bot_id,chat_id) DO UPDATE SET state=excluded.state,updated_at=now()',
+        [botId, chat, JSON.stringify(next)],
       )
-    else await tx.query('DELETE FROM conversations WHERE chat_id=$1', [chat])
-    await enqueue(tx, chat, message, keyboard, photo)
+    else await tx.query('DELETE FROM print_conversations WHERE bot_id=$1 AND chat_id=$2', [botId, chat])
+    await enqueue(tx, botId, chat, message, keyboard)
   }
-  if (text === '/ping') return enqueue(tx, chat, 'На связи ✅')
-  if (text.startsWith('/start') || text === '/help')
-    return send(
-      '🌸 ' +
-        shop.name +
-        '\nВыберите букет в каталоге. После заявки флорист свяжется с вами для подтверждения стоимости и времени.',
-    )
-  if ([cancel, '/cancel'].includes(text)) return send('Оформление прервано.')
-  if (text === 'Контакты')
-    return send([shop.name, shop.address, shop.contact].filter(Boolean).join('\n'))
+  if (/^\/start(?:\s|$)/.test(text) || text === '/help') return send(welcome)
+  if (['Отмена', '/cancel'].includes(text))
+    return send(state.step ? 'Заявка не отправлена.' : 'Нет незавершённых заявок.')
+  if (['Контакты', '/contacts'].includes(text)) return send(contacts)
   if (['Мои заказы', '/orders'].includes(text)) {
-    const orders = await rows(
+    const jobs = await rows(
       tx,
-      'SELECT id,status,total FROM orders WHERE chat_id=$1 ORDER BY id DESC LIMIT 10',
-      [chat],
+      'SELECT j.id,j.data FROM print_jobs j JOIN print_job_chats c ON c.job=j.id WHERE c.bot_id=$1 AND c.chat_id=$2 ORDER BY j.id DESC LIMIT 10',
+      [botId, chat],
     )
     return send(
-      orders.map((o) => '№' + o.id + ' · ' + statuses[o.status] + ' · ' + money(o.total)).join('\n') ||
-        'Заказов пока нет.',
+      jobs.length
+        ? 'Последние заказы из этого чата\n\n' +
+            jobs
+              .map(
+                ({ id, data }) =>
+                  '№' +
+                  id +
+                  ' · ' +
+                  data.title +
+                  ' · ' +
+                  data.stage +
+                  ' · ' +
+                  (data.price ? data.price.toLocaleString('ru-RU') + ' ₸' : 'цена уточняется'),
+              )
+              .join('\n')
+        : 'В этом чате пока нет заказов. Нажмите «Новая заявка», чтобы оформить первый.',
     )
   }
-  if (!shop.accepting) return send('Приём заказов временно приостановлен. ' + shop.contact)
-  if (['🌷 Каталог', '/catalog', 'Ещё'].includes(text)) {
-    const after = text === 'Ещё' ? state.after || 0 : 0
-    const items = await rows(
-      tx,
-      'SELECT id,name,price FROM products WHERE active AND stock>0 AND id>$1 ORDER BY id LIMIT 9',
-      [after],
-    )
-    if (!items.length) return send('Нет доступных букетов. ' + shop.contact)
-    const choices = items.slice(0, 8).map((p) => '№' + p.id + ' ' + p.name + ' · ' + money(p.price))
-    if (items.length > 8) choices.push('Ещё')
-    return send('Выберите букет для заказа', buttons(...choices), { after: items.at(7)?.id })
+  if (['Новая заявка', 'Начать заново', '/new', '/catalog'].includes(text))
+    return send('Что хотите заказать? Выберите услугу.', servicesMenu, { step: 'service' })
+  if (text.startsWith('/'))
+    return enqueue(tx, botId, chat, 'Выберите действие на клавиатуре. Для выхода нажмите /cancel.')
+  switch (state.step) {
+    case 'service':
+      if (!services.includes(text)) return send('Выберите услугу из списка.', servicesMenu, state)
+      return send(
+        'Что нужно изготовить? Например, визитки с логотипом или баннер для магазина.',
+        choices(),
+        { service: text, step: 'title' },
+      )
+    case 'title':
+      if (!text || text.length > 200)
+        return send('Напишите название изделия текстом, до 200 символов.', choices(), state)
+      return send('Сколько штук нужно? Введите число.', choices(), {
+        ...state,
+        title: text,
+        step: 'qty',
+      })
+    case 'qty':
+      if (!/^\d{1,7}$/.test(text) || +text < 1 || +text > 1000000)
+        return send('Введите количество от 1 до 1 000 000 целым числом.', choices(), state)
+      return send('Какой размер нужен? Например, 90 × 50 мм.', choices(unknown), {
+        ...state,
+        qty: Number(text),
+        step: 'size',
+      })
+    case 'size':
+    case 'material': {
+      if (!text || text.length > 200)
+        return send('Напишите ответ до 200 символов или выберите кнопку ниже.', choices(unknown), state)
+      if (state.step === 'size')
+        return send('Какой материал использовать? Например, картон или акрил.', choices(unknown), {
+          ...state,
+          size: text,
+          step: 'material',
+        })
+      return send(duePrompt, days, { ...state, material: text, step: 'due' })
+    }
+    case 'due': {
+      const due = requestedDate(text, today)
+      if (!due)
+        return send(
+          'Проверьте дату. Подойдёт сегодня или любой следующий день. ' + duePrompt,
+          days,
+          state,
+        )
+      return send(
+        'Поделитесь своим телефоном или введите номер с кодом страны. Сохраним его в заявке для связи с вами.',
+        share,
+        { ...state, due, step: 'phone' },
+      )
+    }
+    case 'phone': {
+      const number = phone.safeParse(
+        msg.contact ? msg.contact.user_id === chat && msg.contact.phone_number : text,
+      )
+      if (!number.success)
+        return send('Отправьте свой контакт кнопкой или напишите номер с кодом страны.', share, state)
+      const client =
+        [msg.from?.first_name, msg.from?.last_name]
+          .filter(Boolean)
+          .join(' ')
+          .replaceAll('\0', '')
+          .trim()
+          .slice(0, 200) || 'Клиент Telegram'
+      return send(
+        [
+          'Проверьте заявку',
+          state.service + ' · ' + state.title + ' × ' + state.qty + ' шт.',
+          'Размер — ' + state.size,
+          'Материал — ' + state.material,
+          'Желаемая дата — ' + dateLabel(state.due),
+          client + ' · ' + number.data,
+          '',
+          'После отправки менеджер согласует с вами стоимость и срок.',
+        ].join('\n'),
+        confirm,
+        { ...state, client, phone: number.data, step: 'confirm' },
+      )
+    }
+    case 'confirm': {
+      if (text !== 'Отправить заявку')
+        return send('Чтобы передать заявку менеджеру, нажмите «Отправить заявку».', confirm, state)
+      if (state.due < today) return send(duePrompt, days, { ...state, step: 'due' })
+      const { id } = await saveInTransaction(
+        tx,
+        { ...state, stage: stages[0], price: 0, paid: 0, notes: '' },
+        { botId, chat },
+      )
+      if (admin)
+        await enqueue(
+          tx,
+          botId,
+          admin,
+          'Новая заявка №' +
+            id +
+            ' · ' +
+            state.service +
+            ' × ' +
+            state.qty +
+            ' шт.\nЖелаемая дата — ' +
+            dateLabel(state.due) +
+            '. Откройте заявку в Mango Print CRM.',
+        )
+      return send(
+        'Заявка №' +
+          id +
+          ' передана менеджеру. Цена и срок пока не подтверждены. Об изменениях сообщим в этом чате. Статус можно посмотреть в «Мои заказы».',
+      )
+    }
+    default:
+      return send(welcome)
   }
-  const selection = text.match(/^№(\d{1,9}) /)
-  if (selection) {
-    const p = await one(tx, 'SELECT * FROM products WHERE id=$1 AND active AND stock>0', [
-      Number(selection[1]),
-    ])
-    if (!p) return send('Букет закончился. Выберите другой в каталоге.')
-    return send(
-      [p.name, money(p.price), p.description, 'Как получить заказ?'].filter(Boolean).join('\n'),
-      buttons('Самовывоз', 'Доставка'),
-      { id: p.id, price: p.price, step: 'method' },
-      p.photo,
-    )
-  }
-  if (state.step === 'method' && ['Самовывоз', 'Доставка'].includes(text)) {
-    const delivery = text === 'Доставка'
-    return send(
-      delivery
-        ? 'Укажите адрес доставки (до 300 символов). Стоимость доставки уточнит флорист.'
-        : 'Самовывоз · ' +
-            (shop.address || 'адрес уточнит флорист') +
-            '\nКогда заберёте букет? Укажите день и время.',
-      buttons(),
-      { ...state, delivery, step: delivery ? 'address' : 'time' },
-    )
-  }
-  if (state.step === 'address') {
-    if (!text || text.length > 300) return send('Введите адрес до 300 символов.', buttons(), state)
-    return send('Укажите желаемые день и время доставки.', buttons(), {
-      ...state,
-      address: text,
-      step: 'time',
-    })
-  }
-  const share = buttons({ text: 'Поделиться телефоном', request_contact: true })
-  if (state.step === 'time') {
-    if (!text || text.length > 300)
-      return send('Введите дату и время до 300 символов.', buttons(), state)
-    return send(
-      'Поделитесь своим номером через кнопку ниже. Он будет сохранён для связи по заказу.',
-      share,
-      { ...state, time: text, step: 'contact' },
-    )
-  }
-  if (state.step === 'contact') {
-    const number = phone.safeParse(msg.contact?.phone_number)
-    if (!number.success || msg.contact?.user_id !== chat)
-      return send('Отправьте свой контакт кнопкой ниже.', share, state)
-    const p = await one(tx, 'SELECT * FROM products WHERE id=$1', [state.id])
-    if (!p?.active || p.stock < 1 || p.price !== state.price)
-      return send('Каталог изменился. Выберите букет заново.')
-    return send(
-      [
-        p.name + ' · ' + money(p.price),
-        state.delivery ? 'Доставка · ' + state.address : 'Самовывоз',
-        state.time,
-        number.data,
-        'Отправить заявку?',
-      ].join('\n'),
-      buttons('Подтвердить заказ'),
-      { ...state, phone: number.data, step: 'confirm' },
-    )
-  }
-  if (state.step === 'confirm' && text === 'Подтвердить заказ') {
-    const p = await one(tx, 'SELECT * FROM products WHERE id=$1 FOR UPDATE', [state.id])
-    if (!p?.active || p.stock < 1 || p.price !== state.price)
-      return send('Цена или наличие изменились. Выберите букет заново.')
-    const name = msg.from?.first_name?.trim().slice(0, 100) || 'Telegram'
-    const saved = await createOrder(
-      tx,
-      {
-        customer: { phone: state.phone, name },
-        delivery: state.delivery,
-        address: state.address,
-        source: 'telegram',
-        items: [{ product_id: p.id, qty: 1 }],
-        paid: false,
-        scheduled: null,
-        notes: 'Пожелания по времени — ' + state.time,
-      },
-      { admin, chat },
-    )
-    return send(
-      'Спасибо! Заказ №' +
-        saved.id +
-        ' принят. Флорист уточнит детали. Статус доступен в разделе «Мои заказы».',
-    )
-  }
-  return send('Выберите действие в меню. Для нового заказа нажмите «🌷 Каталог».')
 }
 
-// Commit the polling cursor together with the order and pending replies.
-export function handleUpdate(db, update, admin) {
+// Commit the cursor, draft, new job and outgoing messages together.
+export function handleUpdate(db, update, settings) {
   return db.transaction(async (tx) => {
-    const { bot_offset } = await one(tx, 'SELECT bot_offset FROM shop FOR UPDATE')
+    const { botId } = settings
+    await tx.query('INSERT INTO print_bots(bot_id) VALUES($1) ON CONFLICT DO NOTHING', [botId])
+    const { bot_offset } = await one(
+      tx,
+      'SELECT bot_offset FROM print_bots WHERE bot_id=$1 FOR UPDATE',
+      [botId],
+    )
     if (Number(bot_offset) > update.update_id) return
     const msg = update.message
-    if (msg?.chat?.type === 'private') await respond(tx, msg, admin)
-    await tx.query('UPDATE shop SET bot_offset=$1', [update.update_id + 1])
+    if (msg?.chat?.type === 'private' && msg.from?.id === msg.chat.id && !msg.from.is_bot)
+      await respond(tx, msg, settings)
+    await tx.query('UPDATE print_bots SET bot_offset=$2 WHERE bot_id=$1', [botId, update.update_id + 1])
   })
 }
-export async function deliver(db, api) {
-  const job = await one(db, 'SELECT * FROM outbox WHERE available_at<=now() ORDER BY id LIMIT 1')
+
+// Lease one message without holding a DB connection during the Telegram request.
+// A retry in one chat must not block other chats or reorder its own messages.
+export async function deliver(db, api, botId) {
+  const job = await one(
+    db,
+    `
+    UPDATE print_outbox SET available_at=now()+interval '60 seconds'
+    WHERE id=(
+      SELECT m.id FROM print_outbox m
+      WHERE bot_id=$1 AND available_at<=now() AND created_at>now()-interval '1 day'
+      AND NOT EXISTS(SELECT 1 FROM print_outbox p
+        WHERE p.bot_id=m.bot_id AND p.chat_id=m.chat_id AND p.id<m.id)
+      ORDER BY m.id LIMIT 1 FOR UPDATE SKIP LOCKED
+    ) RETURNING *`,
+    [botId],
+  )
   if (!job) return false
   try {
-    const { photo, ...payload } = job.payload
-    if (photo) {
-      const bytes = await loadImage(db, photo)
-      const form = new FormData()
-      form.set('photo', new Blob([bytes], { type: 'image/webp' }), 'bouquet.webp')
-      form.set('chat_id', String(payload.chat_id))
-      form.set('caption', payload.text.slice(0, 1024))
-      form.set('reply_markup', JSON.stringify(payload.reply_markup))
-      try {
-        await api('sendPhoto', form)
-      } catch (e) {
-        if (e.status !== 400) throw e
-        await api('sendMessage', payload)
-      }
-    } else await api('sendMessage', payload)
+    await api('sendMessage', {
+      chat_id: String(job.chat_id),
+      text: job.message,
+      reply_markup: job.keyboard || undefined,
+    })
   } catch (error) {
     if (![400, 403].includes(error.status) && job.attempts < 8) {
       const delay = error.retry || Math.min(300, 2 ** (job.attempts + 1))
       await db.query(
-        "UPDATE outbox SET attempts=attempts+1,available_at=now()+$2*interval '1 second' WHERE id=$1",
+        "UPDATE print_outbox SET attempts=attempts+1,available_at=now()+$2*interval '1 second' WHERE id=$1",
         [job.id, delay],
       )
       return false
     }
     console.warn('Telegram message undeliverable', job.id, error.status)
   }
-  await db.query('DELETE FROM outbox WHERE id=$1', [job.id])
+  await db.query('DELETE FROM print_outbox WHERE id=$1', [job.id])
   return true
 }
 
-export function startBot(db, token, admin, info, signal) {
+export function startBot(db, token, admin, info, signal, timezone = 'Asia/Aqtobe') {
+  if (!info.legacy && admin && !/^-?[1-9]\d{0,15}$/.test(admin)) {
+    console.warn('Ignoring invalid TELEGRAM_ADMIN_CHAT_ID')
+    info.notifications = false
+    admin = undefined
+  }
   async function api(method, data = {}) {
     const response = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
       method: 'POST',
@@ -220,16 +293,33 @@ export function startBot(db, token, admin, info, signal) {
     while (!signal.aborted) {
       try {
         if (polling) {
-          if (!info.username) info.username = (await api('getMe')).username
-          const { bot_offset } = await one(db, 'SELECT bot_offset FROM shop')
+          if (!info.botId) {
+            const me = await api('getMe')
+            info.botId = me.id
+            info.username = me.username
+            if (!info.legacy)
+              await api('setMyCommands', { commands, scope: { type: 'all_private_chats' } }).catch(
+                (error) => console.warn('Telegram menu', error.status || 'unavailable'),
+              )
+          }
+          const cursor = info.legacy
+            ? await one(db, 'SELECT bot_offset FROM shop')
+            : await one(db, 'SELECT bot_offset FROM print_bots WHERE bot_id=$1', [info.botId])
           const updates = await api('getUpdates', {
-            offset: Number(bot_offset),
+            offset: Number(cursor?.bot_offset || 0),
             timeout: 25,
             allowed_updates: ['message'],
           })
-          for (const update of updates) await handleUpdate(db, update, admin)
+          for (const update of updates) {
+            if (info.legacy) await shop.handleUpdate(db, update, admin)
+            else await handleUpdate(db, update, { botId: info.botId, admin, timezone })
+          }
           info.error = null
-        } else if (!(await deliver(db, api))) await sleep(1000)
+        } else if (
+          !info.botId ||
+          !(await (info.legacy ? shop.deliver(db, api) : deliver(db, api, info.botId)))
+        )
+          await sleep(1000)
       } catch (error) {
         if (signal.aborted) break
         if (polling) info.error = error.status || 'network'

@@ -76,7 +76,7 @@ export function appFor(
       throw new Problem('Войдите в CRM', 401)
     next()
   })
-  printRoutes(api, db, demo)
+  printRoutes(api, db, demo, telegram)
   api.post('/images', express.raw({ type: 'image/*', limit: '8mb' }), async (req, res) => {
     let bytes
     try {
@@ -96,7 +96,15 @@ export function appFor(
     await db.query('DELETE FROM sessions WHERE hash=$1', [token(req)])
     res.clearCookie('flora', cookie).json({ ok: true })
   })
-  api.get('/state', async (req, res) => res.json({ ...(await state(db)), demo, timezone, telegram }))
+  api.get('/state', async (req, res) => {
+    const { configured, notifications, username, error } = telegram
+    res.json({
+      ...(await state(db)),
+      demo,
+      timezone,
+      telegram: { configured, notifications, username, error },
+    })
+  })
   api.put('/settings', async (req, res) => {
     const s = settings.parse(req.body)
     await db.query('UPDATE shop SET name=$1,contact=$2,address=$3,accepting=$4', [

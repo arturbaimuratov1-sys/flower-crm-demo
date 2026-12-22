@@ -225,8 +225,11 @@ time {
   gap: 16px;
   margin: 24px 0;
 }
-.stats > div {
+.stats > button {
   isolation: isolate;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0;
   position: relative;
   padding: 22px 0 22px 24px;
   border-radius: 21px;
@@ -237,6 +240,23 @@ time {
   flex-direction: column;
   justify-content: center;
   min-height: 119px;
+}
+.stats > button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 2px #30323b,
+    0 3px 8px #2328370a;
+}
+.stats > button:focus-visible {
+  outline-offset: 2px;
+}
+.stats > button:hover span {
+  color: #202028;
+}
+.stats span svg {
+  transition: transform 0.2s var(--out);
+}
+.stats button[aria-pressed='true'] svg {
+  transform: rotate(90deg);
 }
 .folder {
   --light: #fff6e6;
@@ -255,6 +275,9 @@ time {
   --tint: #d6f4e8;
 }
 .stats span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 14px;
   color: #53545f;
   font-weight: 500;
@@ -292,7 +315,7 @@ time {
   transition: transform 0.28s var(--out);
 }
 @media (hover: hover) {
-  .stats > div:hover img {
+  .stats > button:hover img {
     transform: translateY(-3px) rotate(4deg);
   }
 }
@@ -316,8 +339,131 @@ aside {
 .panel:only-child {
   grid-column: 1/-1;
 }
+
+.shortcuts,
+.results,
+.transition,
+.sync-error,
+.settled,
+.tg-label,
+.telegram-info:not(details) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shortcuts {
+  min-height: 54px;
+  margin: 0 21px;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.shortcuts button {
+  position: relative;
+  font-size: 13px;
+  font-weight: 530;
+  min-height: 54px;
+  color: #626673;
+  gap: 6px;
+}
+.shortcuts button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #ffa10e;
+  transform: scaleX(0);
+  transition: transform 0.2s var(--out);
+}
+.shortcuts button:hover,
+.shortcuts button[aria-pressed='true'],
+.shortcuts .summary-filter {
+  color: #181a22;
+}
+.shortcuts button[aria-pressed='true']::after,
+.shortcuts .summary-filter::after {
+  transform: scaleX(1);
+}
+.shortcuts span {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 7px;
+  background: #f0f1f4;
+  color: #515561;
+}
+.shortcuts .late span {
+  background: #ffedeb;
+  color: #b33738;
+}
+.shortcuts [aria-pressed='true'] span,
+.summary-filter span {
+  background: #fff1d6;
+  color: #864900;
+}
+.shortcuts .back-all,
+.sync-error button {
+  margin-left: auto;
+}
+.shortcuts .back-all:hover,
+.results button:hover,
+.sync-error button:hover {
+  text-decoration: underline;
+}
+.results {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin: 0 21px 16px;
+  justify-content: space-between;
+}
+.results button {
+  color: #393b45;
+}
+.tg-icon {
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+.tg-icon,
+.telegram svg,
+.tg-label {
+  color: #1973b9;
+}
+.tg-label {
+  font-size: 12px;
+  gap: 4px;
+}
+.sync-error {
+  margin-bottom: 15px;
+}
+.telegram-info {
+  color: #19577d;
+  background: #edf6ff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 14px 21px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.telegram-info:not(details) {
+  flex-wrap: wrap;
+}
+.telegram-info summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.telegram-info p {
+  margin-top: 7px;
+}
+.telegram-info a {
+  font-weight: 600;
+  gap: 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .toolbar {
-  padding: 18px 21px;
+  padding: 16px 21px;
   gap: 12px;
 }
 .search,
@@ -558,6 +704,26 @@ button.row[aria-pressed='true'] {
   --ink: #ac2944;
   --dot: #e24c5f;
 }
+.due.late small {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 520;
+}
+.no-price {
+  font-size: 12px;
+  font-weight: 470;
+  color: var(--muted);
+}
+.estimate {
+  margin: 18px 0;
+  color: #805017;
+  font-size: 13px;
+  font-weight: 525;
+}
+.settled {
+  color: #18704e;
+  gap: 4px;
+}
 .late,
 [role='alert'] {
   color: #b32b33;
@@ -722,6 +888,14 @@ article p {
 .edit:hover {
   background: #383940;
 }
+.edit.secondary {
+  background: #f3f4f6;
+  color: #333640;
+  margin-top: 8px;
+}
+.edit.secondary:hover {
+  background: #e8eaef;
+}
 h3 {
   font-size: 16px;
   letter-spacing: -0.38px;
@@ -809,6 +983,62 @@ dialog::backdrop {
   border-top: 1px solid var(--line);
   padding-block: 15px;
   justify-content: space-between;
+}
+
+.step-dialog {
+  width: min(450px, 95%);
+}
+.step-dialog section {
+  padding: 22px 25px;
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.step-dialog h3,
+.step-dialog p {
+  margin: 0;
+}
+.transition {
+  gap: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.step-dialog .telegram-info {
+  flex-wrap: nowrap;
+  align-items: start;
+}
+.step-dialog .telegram-info svg {
+  margin-top: 2px;
+}
+.editor footer {
+  gap: 12px;
+}
+.fields fieldset {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.fields fieldset:last-child {
+  border: none;
+  padding: 0;
+}
+.fields legend {
+  font-size: 16px;
+  font-weight: 625;
+  letter-spacing: -0.3px;
+  padding: 0;
+  margin-bottom: 12px;
+}
+.fields fieldset > label {
+  margin-top: 12px;
+}
+.fields fieldset > small {
+  margin-top: 8px;
+}
+.fields :is(input, select, textarea) {
+  scroll-margin-block: 90px;
 }
 .fields {
   padding: 19px 25px;
@@ -1100,7 +1330,7 @@ dialog::backdrop {
     transition: none !important;
     animation: none !important;
   }
-  .stats > div:hover img,
+  .stats > button:hover img,
   button:not(.row):active,
   button.row:hover .arrow {
     transform: none;
@@ -1120,7 +1350,7 @@ dialog::backdrop {
   .stats {
     gap: 12px;
   }
-  .stats > div {
+  .stats > button {
     min-height: 106px;
     padding-left: 17px;
   }
@@ -1152,6 +1382,14 @@ dialog::backdrop {
     font-size: 11.5px;
     padding: 4px 8px;
   }
+  .shortcuts,
+  .results,
+  .telegram-info {
+    margin-inline: 14px;
+  }
+  .shortcuts {
+    gap: 17px;
+  }
   .toolbar {
     padding: 16px 14px;
   }
@@ -1180,7 +1418,7 @@ dialog::backdrop {
   .stats {
     grid-template-columns: 1fr 1fr;
   }
-  .stats > div {
+  .stats > button {
     padding: 16px 20px;
     min-height: 96px;
   }
@@ -1270,7 +1508,7 @@ dialog::backdrop {
     gap: 9px;
     margin: 18px 0 15px;
   }
-  .stats > div {
+  .stats > button {
     border-radius: 16px;
     padding: 14px;
     min-height: 88px;
@@ -1306,10 +1544,57 @@ dialog::backdrop {
   .panel {
     border-radius: 17px;
   }
+  .shortcuts {
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 45px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .shortcuts button {
+    min-height: 45px;
+    flex-shrink: 0;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .shortcuts button::after {
+    bottom: 0;
+  }
+  .shortcuts .telegram svg {
+    display: none;
+  }
+  .shortcuts span {
+    font-size: 11px;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 5px;
+  }
+  .shortcuts button:focus-visible {
+    outline-offset: -2px;
+  }
+  .stats span {
+    gap: 1px;
+  }
+  .stats span svg {
+    width: 12px;
+  }
   .toolbar {
     gap: 8px;
     flex-wrap: wrap;
     padding: 13px;
+  }
+  .editor:not(.step-dialog) footer {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .editor:not(.step-dialog) footer button {
+    width: 100%;
+  }
+  .editor footer small:empty {
+    display: none;
+  }
+  .step-dialog section {
+    padding: 18px 16px;
   }
   .search {
     max-width: none;
@@ -1439,6 +1724,29 @@ dialog::backdrop {
     grid-column: 1/-1;
   }
 }
+@media (max-width: 455px) {
+  .shortcuts {
+    gap: 7px;
+    margin-inline: 11px;
+  }
+  .shortcuts button {
+    font-size: 11.5px;
+  }
+  .shortcuts .telegram span {
+    display: none;
+  }
+  .shortcuts .telegram svg {
+    display: block;
+    width: 13px;
+  }
+  .stats .printer img {
+    top: 68%;
+  }
+  .grid [data-field='phone'],
+  .grid [data-field='client'] {
+    grid-column: 1/-1;
+  }
+}
 @media (max-width: 425px) {
   .stats img {
     width: 32%;
@@ -1470,13 +1778,24 @@ dialog::backdrop {
   }
 }
 @media (max-width: 370px) {
+  .shortcuts .late span,
+  .shortcuts .all span,
+  .shortcuts .telegram svg {
+    display: none;
+  }
+  .shortcuts button {
+    font-size: 11px;
+  }
+  .stats span svg {
+    display: none;
+  }
   .container {
     width: calc(100% - 22px);
   }
   .demo {
     display: none;
   }
-  .stats > div {
+  .stats > button {
     padding: 11px;
   }
   .wallet img {

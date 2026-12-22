@@ -6,7 +6,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { migrate, connect, one, rows } from '../server/database.mjs'
 import { appFor } from '../server/app.mjs'
 import { createOrder, editOrder, saveProduct, state } from '../server/store.mjs'
-import { deliver, handleUpdate } from '../bot.mjs'
+import { deliver, handleUpdate } from '../server/shop-bot.mjs'
 const db = process.env.TEST_DATABASE_URL ? connect(process.env.TEST_DATABASE_URL) : new PGlite()
 const password = crypto.randomUUID()
 let server, base

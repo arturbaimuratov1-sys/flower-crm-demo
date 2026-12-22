@@ -5,14 +5,14 @@ import { appFor } from './app.mjs'
 import { shift, dayOf } from '../shared.js'
 const db = new PGlite()
 await migrate(db)
-import { save } from './print.mjs'
+import { save, saveInTransaction } from './print.mjs'
 import { services, stages } from '../print.js'
 const timezone = 'Asia/Aqtobe'
 const today = dayOf(new Date(), timezone)
 for (const [client, title, s, size, material, qty, price, d, status] of [
   ['Qala', 'Брелоки с логотипом', 4, '5 см', 'Акрил', 100, 65000, -1, 4],
-  ['Арман', 'Макет здания', 5, '20 × 16 × 8 см', 'PLA', 1, 42000, 4, 0],
-  ['Dala Fit', 'Вывеска на фасад', 1, '4 × 1 м', 'Композит', 1, 145000, 3, 1],
+  ['Арман', 'Макет здания', 5, '20 × 16 × 8 см', 'PLA', 1, 0, 4, 0],
+  ['Dala Fit', 'Вывеска на фасад', 1, '4 × 1 м', 'Композит', 1, 145000, -1, 1],
   ['Aru Studio', 'Визитки', 3, '90 × 50 мм', 'Картон 350 г/м²', 500, 18000, 0, 3],
   ['Orda', 'Световые буквы', 2, 'Высота 45 см', 'Акрил, LED', 8, 240000, 2, 2],
   ['Tary Coffee', 'Кружки для команды', 4, '330 мл', 'Керамика', 24, 72000, 1, 2],
@@ -46,6 +46,8 @@ for (const [client, title, s, size, material, qty, price, d, status] of [
       message:
         'WhatsApp · Меняем высоту на 2 м. Добавьте дату открытия и пришлите макет на согласование.',
     })
+  } else if (client === 'Арман') {
+    await db.transaction((tx) => saveInTransaction(tx, job, { botId: 1, chat: 1 }))
   } else await save(db, job)
 }
 appFor(db, { demo: true, secure: false, timezone }).listen(

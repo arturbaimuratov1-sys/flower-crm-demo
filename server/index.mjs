@@ -16,6 +16,8 @@ const db = connect(DATABASE_URL)
 await migrate(db)
 // Remove abandoned conversations and unattached uploads without touching order history.
 async function cleanup() {
+  await db.query("DELETE FROM print_conversations WHERE updated_at < now()-interval '1 hour'")
+  await db.query("DELETE FROM print_outbox WHERE created_at < now()-interval '1 day'")
   await db.query("DELETE FROM conversations WHERE updated_at < now()-interval '1 hour'")
   await db.query('DELETE FROM sessions WHERE expires <= now()')
   await db.query(`DELETE FROM images i WHERE created_at < now()-interval '1 day'
@@ -25,12 +27,13 @@ async function cleanup() {
 }
 const timer = setInterval(() => cleanup().catch((e) => console.error('Cleanup failed', e.code)), 3600000)
 const controller = new AbortController()
-const token = process.env.LEGACY_SHOP === '1' && TELEGRAM_BOT_TOKEN?.trim()
+const token = TELEGRAM_BOT_TOKEN?.trim()
+const legacy = process.env.LEGACY_SHOP === '1'
 const admin = token && TELEGRAM_ADMIN_CHAT_ID?.trim()
-const telegram = { configured: !!token, notifications: !!admin }
+const telegram = { configured: !!token, notifications: !!admin, legacy }
 const app = appFor(db, {
   password: CRM_PASSWORD,
-  admin,
+  admin: legacy ? admin : undefined,
   telegram,
   timezone: SHOP_TIMEZONE,
   secure: !!process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV === 'production',
@@ -38,7 +41,7 @@ const app = appFor(db, {
 const server = app.listen(Number(PORT), '0.0.0.0', () =>
   console.log('Mango Print CRM listening on', PORT),
 )
-if (token) startBot(db, token, admin, telegram, controller.signal)
+if (token) startBot(db, token, admin, telegram, controller.signal, SHOP_TIMEZONE)
 for (const sig of ['SIGINT', 'SIGTERM'])
   process.once(sig, () => {
     clearInterval(timer)

@@ -36,6 +36,9 @@ test('Print jobs preserve revisions and original artwork', async (t) => {
   }
   assert.equal((await post({ ...data, paid: 50000 })).status, 400)
   assert.equal((await post(data)).status, 200)
+  const { version } = await (await fetch(url + 'jobs')).json()
+  const poll = async () => (await fetch(url + 'jobs?since=' + version)).json()
+  assert.deepEqual(await poll(), { unchanged: true })
   const job = await first()
   const update = {
     ...job,
@@ -44,6 +47,7 @@ test('Print jobs preserve revisions and original artwork', async (t) => {
     file: { name: 'макет.pdf', base64: 'YWJj' },
   }
   assert.equal((await post(update)).status, 200)
+  assert.equal((await poll()).jobs[0].size, '3 × 2 м')
   assert.equal((await post(update)).status, 409)
   const { history } = await first()
   assert.equal(history.length, 2)
